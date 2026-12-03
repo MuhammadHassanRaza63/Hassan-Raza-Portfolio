@@ -1,540 +1,568 @@
 "use client";
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
-import { motion, AnimatePresence } from 'framer-motion';
 
-// =========================================================
-// 1. ADVANCED GEOMETRIC PARALLAX BACKGROUND
-// =========================================================
-const GeometricParallaxBackground = ({ isDark }: { isDark: boolean }) => {
-  const shapes = ['sphere', 'cube', 'ring'];
-  const colors = [
-    { border: 'border-purple-500/40', shadow: 'shadow-[0_0_20px_rgba(168,85,247,0.3)]', bg: 'bg-purple-500/5' },
-    { border: 'border-pink-500/40', shadow: 'shadow-[0_0_20px_rgba(236,72,153,0.3)]', bg: 'bg-pink-500/5' },
-    { border: 'border-cyan-500/40', shadow: 'shadow-[0_0_20px_rgba(6,182,212,0.3)]', bg: 'bg-cyan-500/5' }
-  ];
+import { useEffect, useState, type FormEvent } from "react";
+import Image from "next/image";
+import {
+  profile,
+  experience,
+  projects,
+  skills,
+  education,
+  certificates,
+  type Certificate,
+} from "./data";
 
+const NAV = [
+  { id: "about", label: "About" },
+  { id: "experience", label: "Experience" },
+  { id: "projects", label: "Projects" },
+  { id: "skills", label: "Skills" },
+  { id: "certificates", label: "Certificates" },
+  { id: "contact", label: "Contact" },
+];
+
+/* ---------- small icons (inline SVG, no external requests) ---------- */
+type IconName = "github" | "linkedin" | "mail" | "phone" | "pin" | "download" | "external" | "close" | "menu";
+
+function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  const p = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  switch (name) {
+    case "github":
+      return (
+        <svg {...p}>
+          <path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />
+        </svg>
+      );
+    case "linkedin":
+      return (
+        <svg {...p}>
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" />
+          <rect x="2" y="9" width="4" height="12" />
+          <circle cx="4" cy="4" r="2" />
+        </svg>
+      );
+    case "mail":
+      return (
+        <svg {...p}>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3 7 9 6 9-6" />
+        </svg>
+      );
+    case "phone":
+      return (
+        <svg {...p}>
+          <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+        </svg>
+      );
+    case "pin":
+      return (
+        <svg {...p}>
+          <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+      );
+    case "download":
+      return (
+        <svg {...p}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M12 15V3" />
+        </svg>
+      );
+    case "external":
+      return (
+        <svg {...p}>
+          <path d="M15 3h6v6" />
+          <path d="M10 14 21 3" />
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        </svg>
+      );
+    case "close":
+      return (
+        <svg {...p}>
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      );
+    case "menu":
+      return (
+        <svg {...p}>
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      );
+  }
+}
+
+/* ---------- decorative network behind the hero card ---------- */
+const NODES: [number, number][] = [
+  [40, 60], [150, 30], [260, 80], [360, 40], [90, 170], [210, 190],
+  [330, 170], [40, 290], [160, 300], [280, 280], [370, 300], [120, 390], [300, 400],
+];
+const LINKS: [number, number][] = [
+  [0, 1], [1, 2], [2, 3], [0, 4], [1, 5], [2, 5], [3, 6], [4, 5], [5, 6],
+  [4, 7], [4, 8], [5, 8], [5, 9], [6, 9], [6, 10], [7, 8], [8, 11], [9, 12], [10, 12], [11, 12], [8, 9],
+];
+
+function Network() {
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#020617]">
-      {/* Light Trails (Data Flows) */}
-      <motion.div 
-        animate={{ x: ['-100vw', '100vw'] }} transition={{ duration: 15, repeat: Infinity, ease: 'linear' }}
-        className="absolute top-1/4 left-0 w-[40vw] h-[2px] bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent blur-sm"
-      />
-      <motion.div 
-        animate={{ y: ['-100vh', '100vh'] }} transition={{ duration: 20, repeat: Infinity, ease: 'linear', delay: 5 }}
-        className="absolute top-0 right-1/3 w-[2px] h-[40vh] bg-gradient-to-b from-transparent via-pink-500/30 to-transparent blur-sm"
-      />
+    <svg className="network" viewBox="0 0 410 440" aria-hidden="true">
+      {LINKS.map(([a, b], i) => (
+        <line
+          key={i}
+          x1={NODES[a][0]}
+          y1={NODES[a][1]}
+          x2={NODES[b][0]}
+          y2={NODES[b][1]}
+          className={i % 4 === 0 ? "net-link net-link--live" : "net-link"}
+          style={{ animationDelay: `${(i % 7) * 0.6}s` }}
+        />
+      ))}
+      {NODES.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 4 : 2.6} className={i % 3 === 0 ? "net-node net-node--hub" : "net-node"} />
+      ))}
+    </svg>
+  );
+}
 
-      {/* Geometric Floating Elements */}
-      {[...Array(25)].map((_, i) => {
-        const shapeType = shapes[i % 3];
-        const colorConfig = colors[i % 3];
-        
-        // Depth Logic (Parallax Layers)
-        const layer = i % 3; // 0: back, 1: mid, 2: front
-        const size = layer === 2 ? Math.random() * 60 + 80 : layer === 1 ? Math.random() * 40 + 40 : Math.random() * 20 + 20;
-        const blurClass = layer === 2 ? 'blur-[4px]' : layer === 0 ? 'blur-[1px]' : '';
-        const duration = layer === 2 ? Math.random() * 20 + 20 : layer === 1 ? Math.random() * 30 + 30 : Math.random() * 40 + 50;
-
-        let shapeClasses = `absolute backdrop-blur-md ${colorConfig.border} ${colorConfig.shadow} ${colorConfig.bg} ${blurClass}`;
-        
-        if (shapeType === 'sphere') shapeClasses += ' rounded-full';
-        else if (shapeType === 'cube') shapeClasses += ' rounded-2xl';
-        else if (shapeType === 'ring') shapeClasses += ' rounded-full border-[4px] bg-transparent';
-
-        return (
-          <motion.div
-            key={i}
-            className={shapeClasses}
-            style={{ width: `${size}px`, height: `${size}px` }}
-            initial={{ 
-              opacity: 0, 
-              x: `${Math.random() * 100}vw`, 
-              y: `${Math.random() * 100}vh`,
-              rotate: Math.random() * 360
-            }}
-            animate={{
-              y: ["0%", "100%", "0%"],
-              x: ["0%", `${Math.random() * 40 - 20}%`, "0%"],
-              rotate: [0, 180, 360],
-              opacity: [0, layer === 2 ? 0.6 : 0.3, 0],
-            }}
-            transition={{ duration: duration, repeat: Infinity, ease: "linear" }}
-          />
-        );
-      })}
+/* ---------- certificate artwork ---------- */
+function CertificateArt({ cert, large = false }: { cert: Certificate; large?: boolean }) {
+  if (cert.image) {
+    return (
+      <div className={large ? "cert-art cert-art--lg cert-art--img" : "cert-art cert-art--img"}>
+        <Image src={cert.image} alt={`${cert.title} certificate`} fill sizes="(max-width: 800px) 100vw, 800px" style={{ objectFit: "contain" }} />
+      </div>
+    );
+  }
+  return (
+    <div className={large ? "cert-art cert-art--lg" : "cert-art"}>
+      <div className="cert-frame">
+        <span className="cert-kind">{cert.kind}</span>
+        <span className="cert-presented">presented to</span>
+        <span className="cert-name">{profile.name}</span>
+        <span className="cert-for">for successfully completing</span>
+        <span className="cert-title">{cert.title}</span>
+        <div className="cert-foot">
+          <span className="cert-issuer">{cert.issuer}</span>
+          <span className="cert-seal" aria-hidden="true">
+            <svg viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="27" />
+              <circle cx="30" cy="30" r="21" />
+              <path d="M22 31l6 6 11-13" />
+            </svg>
+          </span>
+        </div>
+      </div>
     </div>
   );
-};
+}
 
-// =========================================================
-// 2. MOUSE CLICK PARTICLES
-// =========================================================
-const ClickParticles = ({ clickEvents }: { clickEvents: { id: number; x: number; y: number }[] }) => (
-  <AnimatePresence>
-    {clickEvents.map((click) => (
-      <motion.div key={click.id} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} exit={{ opacity: 0 }} transition={{ duration: 3 }} className="absolute z-1 pointer-events-none" style={{ left: click.x, top: click.y }}>
-        <div className="absolute -left-1.5 -top-1.5 w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_15px_#22d3ee]"></div>
-        {[...Array(4)].map((_, idx) => (
-          <motion.div key={idx} animate={{ x: [0, (idx % 2 === 0 ? 1 : -1) * (idx > 1 ? 50 : 25)], y: [0, (idx > 1 ? 50 : 25)], scale: [0.5, 1, 0.8] }} transition={{ duration: 1, ease: "easeOut" }} className="absolute origin-center flex items-center justify-center">
-            <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.1, duration: 0.8 }} className="absolute left-0 top-1/2 h-[1px] bg-pink-500/60 origin-left" style={{ width: idx > 1 ? '50px' : '25px', transform: `rotate(${(idx % 2 === 0 ? -1 : 1) * (idx > 1 ? 30 : 60)}deg)` }} />
-            <motion.div animate={{ x: idx > 1 ? '50px' : '25px', rotate: (idx % 2 === 0 ? -1 : 1) * (idx > 1 ? 30 : 60) }} className="relative">
-              <motion.div animate={{ scale: [1, 1.3, 1] }} transition={{ repeat: Infinity, duration: 1.5 }} className="w-1.5 h-1.5 rounded-full bg-purple-500 shadow-[0_0_10px_#a855f7]" />
-              <motion.div animate={{ scale: [1.3, 1, 1.3] }} transition={{ repeat: Infinity, duration: 1.5 }} className="absolute -top-1 -right-1 w-1 h-1 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]" />
-            </motion.div>
-          </motion.div>
-        ))}
-      </motion.div>
-    ))}
-  </AnimatePresence>
-);
-
-// =========================================================
-// MAIN PORTFOLIO COMPONENT
-// =========================================================
+/* ---------- page ---------- */
 export default function Home() {
-  const [formData, setFormData] = useState({ name: "", email: "", message: "" });
-  const [isDark, setIsDark] = useState(true);
-  const [showResume, setShowResume] = useState(false);
-  const [projectIndex, setProjectIndex] = useState(0); 
-  const [mounted, setMounted] = useState(false);
-  const [clickEvents, setClickEvents] = useState<{ id: number; x: number; y: number }[]>([]);
+  const [active, setActive] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [openCert, setOpenCert] = useState<number | null>(null);
+  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [sent, setSent] = useState(false);
 
-  useEffect(() => { setMounted(true); }, []);
-
-  const handleGlobalClick = (e: React.MouseEvent) => {
-    const newClick = { id: Date.now(), x: e.clientX, y: e.clientY };
-    setClickEvents((prev) => [...prev, newClick]);
-    setTimeout(() => { setClickEvents((prev) => prev.filter(click => click.id !== newClick.id)); }, 4000); 
-  };
-
-  const roles = ["Data Science Graduate", "AI/ML Engineer", "GenAI Developer", "Django Developer"];
-  const [currentRole, setCurrentRole] = useState("");
-  const [loopNum, setLoopNum] = useState(0);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [typingSpeed, setTypingSpeed] = useState(100);
-
+  // Highlight the nav item for the section in view
   useEffect(() => {
-    const handleTyping = () => {
-      const i = loopNum % roles.length;
-      const fullText = roles[i];
-      setCurrentRole(isDeleting ? fullText.substring(0, currentRole.length - 1) : fullText.substring(0, currentRole.length + 1));
-      setTypingSpeed(isDeleting ? 50 : 100);
-      if (!isDeleting && currentRole === fullText) { setTimeout(() => setIsDeleting(true), 1500); } 
-      else if (isDeleting && currentRole === "") { setIsDeleting(false); setLoopNum(loopNum + 1); }
-    };
-    const timer = setTimeout(handleTyping, typingSpeed);
-    return () => clearTimeout(timer);
-  }, [currentRole, isDeleting, loopNum, typingSpeed]);
+    const els = NAV.map((n) => document.getElementById(n.id)).filter((e): e is HTMLElement => !!e);
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActive(e.target.id);
+        });
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
 
-  const sendContact = async (e: any) => {
+  // Close the certificate viewer with Escape, and lock page scroll while it is open
+  useEffect(() => {
+    if (openCert === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenCert(null);
+      if (e.key === "ArrowRight") setOpenCert((i) => (i === null ? i : (i + 1) % certificates.length));
+      if (e.key === "ArrowLeft") setOpenCert((i) => (i === null ? i : (i - 1 + certificates.length) % certificates.length));
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [openCert]);
+
+  const sendMessage = (e: FormEvent) => {
     e.preventDefault();
-    try {
-      await fetch("http://127.0.0.1:8000/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(formData) });
-      alert("Message Sent Successfully!");
-    } catch (error) { alert("Backend is offline. Could not send message."); }
+    const subject = encodeURIComponent(`Portfolio message from ${form.name}`);
+    const body = encodeURIComponent(`${form.message}\n\n— ${form.name} (${form.email})`);
+    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
+    setSent(true);
   };
 
-  const skillCategories = [
-    {
-      title: "AI & Data Science",
-      skills: [
-        { name: "Machine Learning", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/scikitlearn/scikitlearn-original.svg" },
-        { name: "Deep Learning", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tensorflow/tensorflow-original.svg" },
-        { name: "Data Analysis", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pandas/pandas-original.svg" },
-        { name: "NLP", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/python/python-original.svg" }, 
-        { name: "GenAI", icon: "https://raw.githubusercontent.com/gilbarbara/logos/e2ac97ff640576a88b50937a5089e17b88934440/logos/artificial-intelligence.svg" },
-        { name: "AI/ML", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jupyter/jupyter-original.svg" },
-        { name: "EDA", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/numpy/numpy-original.svg" },
-        { name: "Web Scraping", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" }
-      ],
-      border: "border-purple-500/30"
-    },
-    {
-      title: "Languages & Web",
-      skills: [
-        { name: "Python", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" },
-        { name: "Django", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/django/django-plain.svg" },
-        { name: "Flask", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/flask/flask-original.svg" },
-        { name: "FastAPI", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg" },
-        { name: "Next.js", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nextjs/nextjs-original.svg" },
-        { name: "React.js", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" }
-      ],
-      border: "border-pink-500/30"
-    },
-    {
-      title: "Data Engineering",
-      skills: [
-        { name: "Data Eng.", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" },
-        { name: "ETL Pipelines", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bash/bash-original.svg" },
-        { name: "PostgreSQL", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg" },
-        { name: "SQLite", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/sqlite/sqlite-original.svg" }
-      ],
-      border: "border-cyan-500/30"
-    },
-    {
-      title: "DevOps & Tools",
-      skills: [
-        { name: "Docker", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" },
-        { name: "AWS", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/amazonwebservices/amazonwebservices-original-wordmark.svg" },
-        { name: "Git & GitHub", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" }
-      ],
-      border: "border-blue-500/30"
-    }
-  ];
-
-  const projects = [
-    { title: "InsightDataMiner", desc: "Intelligent No-Code Data Science Platform. Automates EDA and trains ML models.", image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=800&auto=format&fit=crop", tags: ["Django", "AutoML", "EDA"], github: "https://github.com/MuhammadHassanRaza63/InsightDataMiner.git" },
-    { title: "Job Market ETL Pipeline", desc: "Automated data engineering pipeline for warehousing tech job market statistics.", image: "https://images.unsplash.com/photo-1521791136064-7986c2920216?q=80&w=800&auto=format&fit=crop", tags: ["Python", "PostgreSQL", "ETL"], github: "https://github.com/MuhammadHassanRaza63/Automated-Tech-Job-Market-ETL-Pipeline.git" },
-    { title: "LegalMind AI", desc: "Generative AI assistant powered by Vector Embeddings for Pakistani Law queries.", image: "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?q=80&w=800&auto=format&fit=crop", tags: ["GenAI", "RAG", "LLMs"], github: "https://github.com/MuhammadHassanRaza63/LegalMind_AI.git" },
-    { title: "Karachi House Price", desc: "A predictive analytics tool that estimates real estate prices using Machine Learning.", image: "https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=800&auto=format&fit=crop", tags: ["Scikit-Learn", "FastAPI"], github: "https://github.com/MuhammadHassanRaza63/Karachi-House-Price-Estimator.git" },
-    { title: "Cotton Disease Detection", desc: "Django-based web application for detecting cotton diseases using AI.", image: "https://images.unsplash.com/photo-1605000797499-95a51c5269ae?q=80&w=800&auto=format&fit=crop", tags: ["Django", "Deep Learning"], github: "https://github.com/MuhammadHassanRaza63/Cotton-Disease-Detection-and-Treatment-Recommendation-System.git" }
-  ];
-
-  const education = [
-    { degree: "BS Data Science", inst: "Khawaja Fareed University (KFUEIT)", year: "2022 - 2026" },
-    { degree: "Intermediate (ICS)", inst: "Aspire Group of Colleges", year: "2020 - 2022" },
-    { degree: "Matriculation (CS)", inst: "Alpine School", year: "2018 - 2020" }
-  ];
-
-  const certificates = [
-    { title: "Top Performer of the Tenure (2024-25)", issuer: "Event Management, KEPSES Society KFUEIT" },
-    { title: "Generative AI App Developer (Top Performer)", issuer: "UETIANS Lahore Endowment Foundation & NCEAC-HEC" },
-    { title: "Basics of Python", issuer: "Cambridge International (CIQ) & UniAthena" },
-    { title: "Basics of Data Science", issuer: "Cambridge International (CIQ) & UniAthena" }
-  ];
-
-  const bgClass = isDark ? "bg-[#020617] text-white" : "bg-[#F3F4F6] text-slate-900";
-  const navClass = isDark ? "bg-[#020617]/70 border-white/5" : "bg-white/80 border-slate-200 shadow-sm";
-  const cardClass = isDark ? "bg-[#0f172a]/40 border-white/10" : "bg-white border-slate-200 shadow-xl";
-  const textMuted = isDark ? "text-slate-400" : "text-slate-600";
+  const cert = openCert === null ? null : certificates[openCert];
 
   return (
-    <main className={`min-h-screen font-sans overflow-x-hidden selection:bg-cyan-500/30 transition-colors duration-500 relative ${bgClass}`} onClick={handleGlobalClick}>
-      
-      {/* NAVBAR */}
-      <nav className={`fixed top-0 w-full z-50 backdrop-blur-xl border-b px-6 py-4 flex justify-between items-center transition-all ${navClass}`}>
-        <div className="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400">
-          MHR.
-        </div>
-        <div className={`hidden md:flex gap-8 text-sm font-bold ${isDark ? "text-slate-300" : "text-slate-600"}`}>
-          <a href="#home" className="hover:text-pink-400 transition-colors">Home</a>
-          <a href="#about" className="hover:text-cyan-400 transition-colors">About</a>
-          <a href="#skills" className="hover:text-purple-400 transition-colors">Skills</a>
-          <a href="#projects" className="hover:text-pink-400 transition-colors">Projects</a>
-          <a href="#experience" className="hover:text-cyan-400 transition-colors">Journey</a>
-        </div>
-        <div className="flex items-center gap-4">
-          <button onClick={() => setIsDark(!isDark)} className="p-2 rounded-full border border-slate-500/30 hover:bg-slate-500/10 transition-all text-xl">
-            {isDark ? "☀️" : "🌙"}
-          </button>
-          <a href="#contact" className="hidden md:block px-6 py-2 bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-400 hover:to-cyan-400 text-white rounded-full text-sm font-black shadow-[0_0_15px_rgba(168,85,247,0.5)] transition-all">
-            Contact Me
+    <>
+      <div className="backdrop" aria-hidden="true">
+        <div className="aurora aurora--a" />
+        <div className="aurora aurora--b" />
+        <div className="aurora aurora--c" />
+        <div className="grain" />
+      </div>
+
+      <a href="#main" className="skip">Skip to content</a>
+
+      {/* NAV */}
+      <header className="nav-wrap">
+        <nav className="nav glass" aria-label="Main">
+          <a href="#top" className="brand" onClick={() => setMenuOpen(false)}>
+            <span className="brand-mark">HR</span>
+            <span className="brand-name">Hassan Raza</span>
           </a>
-        </div>
-      </nav>
-
-      {/* BACKGROUND (Parallax Geometry + Mouse Particles + Constant Speed White Balls) */}
-      {mounted && isDark && (
-        <>
-          <GeometricParallaxBackground isDark={isDark} />
-          <ClickParticles clickEvents={clickEvents} />
-
-          {/* ROTATING WHITE BALLS - SLOW AND CONSTANT SPEED */}
-          <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden flex items-center justify-center">
-            {[...Array(25)].map((_, i) => {
-              const radius = Math.random() * 40 + 10; 
-              // Making speed constant: Duration is directly proportional to radius.
-              // Bigger radius = more time taken to complete 360 degrees. 
-              const constantSpeedDuration = radius * 4; // Constant very slow speed
-              const reverse = i % 2 === 0 ? 1 : -1; 
-              const size = Math.random() * 4 + 2; 
-
-              return (
-                <motion.div
-                  key={i}
-                  className="absolute top-1/2 left-1/2 rounded-full"
-                  style={{
-                    width: `${radius * 2}vw`,
-                    height: `${radius * 2}vw`,
-                    marginTop: `-${radius}vw`,
-                    marginLeft: `-${radius}vw`,
-                  }}
-                  animate={{ rotate: 360 * reverse }}
-                  transition={{ duration: constantSpeedDuration, repeat: Infinity, ease: "linear" }}
+          <ul className={menuOpen ? "nav-links is-open" : "nav-links"}>
+            {NAV.map((n) => (
+              <li key={n.id}>
+                <a
+                  href={`#${n.id}`}
+                  className={active === n.id ? "is-active" : undefined}
+                  onClick={() => setMenuOpen(false)}
                 >
-                  <div
-                    className="absolute rounded-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)]"
-                    style={{
-                      width: `${size}px`,
-                      height: `${size}px`,
-                      top: '0%', 
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      opacity: Math.random() * 0.4 + 0.2
-                    }}
-                  />
-                </motion.div>
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      {/* HERO SECTION */}
-      <section id="home" className="min-h-screen flex items-center justify-center pt-24 pb-20 relative z-10 px-4">
-        <div className="max-w-6xl mx-auto flex flex-col-reverse md:flex-row items-center justify-between gap-12 w-full">
-          <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} className="text-center md:text-left flex-1">
-            <div className={`inline-block px-5 py-2 rounded-full border text-sm font-bold mb-8 backdrop-blur-md ${isDark ? 'border-purple-500/30 bg-purple-500/10 text-purple-300' : 'border-purple-500 bg-purple-100 text-purple-700'}`}>
-              Available for New Opportunities
-            </div>
-            <h1 className="text-5xl md:text-7xl font-black tracking-tight mb-4">
-              Hi, I'm <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">Muhammad Hassan Raza</span>
-            </h1>
-            <h2 className={`text-2xl md:text-3xl font-bold h-10 ${textMuted}`}>
-              {currentRole}
-              <span className="inline-block w-[3px] h-[28px] bg-pink-500 ml-1 animate-pulse"></span>
-            </h2>
-            
-            <div className="flex flex-wrap justify-center md:justify-start gap-4 mt-12">
-              <a href="#projects" className="px-8 py-3.5 bg-gradient-to-r from-cyan-500 to-blue-500 text-white rounded-full font-black shadow-[0_0_20px_rgba(6,182,212,0.5)] transition-all hover:scale-105">
-                View Projects
-              </a>
-              <button onClick={() => setShowResume(!showResume)} className={`px-8 py-3.5 border rounded-full font-bold transition-all hover:scale-105 ${isDark ? 'border-white/20 bg-white/5 backdrop-blur-md hover:bg-white/10' : 'border-slate-300 hover:bg-slate-200'}`}>
-                {showResume ? "Hide Resume" : "View Resume"}
-              </button>
-            </div>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="relative">
-            {isDark && mounted && <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/30 to-cyan-500/30 blur-[60px] rounded-full"></div>}
-            <div className={`relative w-64 h-64 md:w-80 md:h-80 rounded-full border border-white/20 shadow-[0_0_30px_rgba(168,85,247,0.4)] overflow-hidden backdrop-blur-xl transition-all ${isDark ? 'bg-white/5' : 'border-white'}`}>
-              <Image src="https://github.com/MuhammadHassanRaza63.png" alt="Profile" fill className="object-cover" unoptimized />
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ABOUT SECTION */}
-      <section id="about" className="max-w-6xl mx-auto py-16 relative z-10 px-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className={`p-10 md:p-14 rounded-[3rem] border backdrop-blur-2xl transition-colors shadow-2xl ${cardClass}`}>
-          <div className="flex flex-col lg:flex-row gap-12 items-center">
-            <div className="flex-1 space-y-6">
-              <h2 className="text-4xl font-black tracking-tight"><span className="text-cyan-400">About</span> Me</h2>
-              <p className={`text-lg leading-relaxed font-medium ${textMuted}`}>
-                I am an AI/ML Engineer and Data Science graduate with hands-on experience in Machine Learning, Deep Learning, Generative AI, and Django development. I specialize in building AI-powered web applications, predictive models, and intelligent data solutions using Python and modern AI frameworks.
-              </p>
-              <p className={`text-lg leading-relaxed font-medium ${textMuted}`}>
-                As a Certified Generative AI Application Developer, I possess strong problem-solving, analytical, and leadership abilities. I am deeply passionate about creating scalable and impactful AI-driven products that solve real-world problems.
-              </p>
-              <div className="pt-4 flex flex-wrap gap-3">
-                {["AI Research", "Problem Solving", "Logical Puzzles", "Technology Exploration", "Coding"].map(interest => (
-                  <span key={interest} className="px-4 py-2 bg-purple-500/10 border border-purple-500/30 text-purple-300 rounded-full text-sm font-bold shadow-sm">
-                    {interest}
-                  </span>
-                ))}
-              </div>
-            </div>
-            
-            <div className="hidden lg:flex flex-1 justify-center relative">
-               <div className="w-72 h-72 relative">
-                  <div className="absolute inset-0 bg-cyan-500/20 blur-[60px] rounded-full animate-pulse"></div>
-                  <div className="w-full h-full rounded-[3rem] border border-white/10 bg-white/5 backdrop-blur-xl flex items-center justify-center shadow-[0_0_30px_rgba(6,182,212,0.2)] rotate-12 hover:rotate-0 transition-transform duration-700">
-                     <div className="text-center">
-                       <div className="text-6xl mb-4">🚀</div>
-                       <div className="font-mono text-cyan-400 font-bold tracking-widest text-sm">INNOVATE</div>
-                     </div>
-                  </div>
-               </div>
-            </div>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* RESUME VIEWER */}
-      <AnimatePresence>
-        {showResume && (
-          <motion.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="max-w-5xl mx-auto px-4 mb-24 relative z-10 overflow-hidden">
-            <div className={`p-4 rounded-3xl backdrop-blur-2xl ${cardClass}`}>
-              <div className="flex justify-between items-center mb-4 px-4">
-                <h3 className="font-bold text-xl">My Curriculum Vitae</h3>
-                <a href="/cv.jpg" download="Muhammad_Hassan_Raza_CV.jpg" className="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold px-4 py-2 rounded-lg hover:opacity-80 transition-opacity shadow-lg">
-                  Download CV
+                  {n.label}
                 </a>
-              </div>
-              <div className={`w-full max-h-[700px] overflow-y-auto rounded-xl border ${isDark ? 'border-white/10 bg-white/5' : 'border-slate-300 bg-slate-100'} p-2 custom-scrollbar`}>
-                 <Image src="/cv.jpg" alt="Muhammad Hassan Raza CV" width={1200} height={1600} style={{ width: '100%', height: 'auto' }} className="rounded-lg shadow-lg" unoptimized />
-              </div>
-            </div>
-          </motion.section>
-        )}
-      </AnimatePresence>
-
-      {/* SKILLS SECTION */}
-      <section id="skills" className="max-w-7xl mx-auto py-16 relative z-10 px-4">
-        <h2 className="text-4xl font-black text-center mb-16 tracking-tight">Technical Arsenal</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {skillCategories.map((cat, idx) => (
-            <div key={idx} className={`p-8 rounded-[2rem] transition-colors border backdrop-blur-2xl ${cardClass} ${cat.border} hover:bg-white/5`}>
-              <h3 className="font-extrabold text-xl mb-6">{cat.title}</h3>
-              <div className="flex flex-wrap gap-3">
-                {cat.skills.map((skill, sIdx) => (
-                  <div key={sIdx} className={`flex items-center gap-2 rounded-full px-4 py-2 shadow-sm transition-all border ${isDark ? 'bg-white/5 border-white/10 hover:bg-white/10' : 'bg-slate-100 border-slate-200 hover:bg-slate-200'}`}>
-                    <div className="w-5 h-5 flex items-center justify-center relative">
-                      <Image src={skill.icon} alt={skill.name} width={20} height={20} className="object-contain" unoptimized />
-                    </div>
-                    <span className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-700'}`}>{skill.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 3D COVERFLOW PROJECTS */}
-      <section id="projects" className="max-w-7xl mx-auto py-24 relative z-10 px-4 overflow-hidden">
-        <h2 className="text-4xl font-black text-center mb-4 tracking-tight">System Architecture</h2>
-        <p className={`text-center mb-16 ${textMuted}`}>Click on side cards to bring them to the center.</p>
-        
-        <div className="relative h-[450px] w-full flex justify-center items-center perspective-[1200px]">
-          {projects.map((proj, idx) => {
-            let offset = idx - projectIndex;
-            if (offset < -2) offset += projects.length;
-            if (offset > 2) offset -= projects.length;
-
-            const isCenter = offset === 0;
-            const isHidden = Math.abs(offset) > 1;
-
-            return (
-              <motion.div
-                key={idx}
-                onClick={() => setProjectIndex(idx)}
-                animate={{ x: offset * 320, scale: isCenter ? 1 : 0.8, rotateY: offset * -25, zIndex: 10 - Math.abs(offset), opacity: isHidden ? 0 : (isCenter ? 1 : 0.4) }}
-                transition={{ duration: 0.5, ease: "easeInOut" }}
-                className={`absolute w-[320px] md:w-[400px] h-[400px] rounded-[2rem] overflow-hidden flex flex-col border backdrop-blur-2xl transition-colors ${cardClass} ${isCenter ? 'cursor-default shadow-[0_0_30px_rgba(236,72,153,0.2)] border-pink-500/50' : 'cursor-pointer hover:border-purple-500/40'}`}
-                style={{ pointerEvents: isHidden ? 'none' : 'auto' }}
-              >
-                <div className="relative h-48 w-full border-b border-white/10">
-                  <Image src={proj.image} alt={proj.title} fill className="object-cover" unoptimized />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#020617] to-transparent opacity-90"></div>
-                </div>
-                
-                <div className="p-6 flex flex-col flex-grow bg-white/5">
-                  <h3 className="text-xl font-bold text-white mb-2 tracking-tight">{proj.title}</h3>
-                  <p className={`text-xs mb-4 line-clamp-2 ${textMuted}`}>{proj.desc}</p>
-                  
-                  <div className="flex flex-wrap gap-2 mt-auto">
-                    {proj.tags.map(tag => (
-                      <span key={tag} className="bg-purple-500/10 text-purple-300 px-2 py-1 rounded text-[10px] font-mono border border-purple-500/20">
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  {isCenter && (
-                    <div className="mt-4 pt-4 border-t border-white/10">
-                      <a href={proj.github} target="_blank" className="text-cyan-400 hover:text-pink-400 text-sm font-bold flex items-center justify-between transition-colors">
-                        View Source Code <span>→</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-        
-        <div className="flex justify-center gap-3 mt-8">
-          {projects.map((_, idx) => (
-            <button key={idx} onClick={() => setProjectIndex(idx)} className={`w-3 h-3 rounded-full transition-all ${projectIndex === idx ? 'bg-pink-500 shadow-[0_0_10px_#ec4899] scale-125' : 'bg-slate-500/50'}`} />
-          ))}
-        </div>
-      </section>
-
-      {/* EXPERIENCE SECTION */}
-      <section id="experience" className="max-w-4xl mx-auto py-16 relative z-10 px-4">
-        <h2 className="text-4xl font-black text-center mb-16 tracking-tight">Professional Journey</h2>
-        <div className="space-y-8 border-l-2 border-purple-500/30 ml-4 relative">
-          <div className="relative pl-8">
-            <div className="absolute -left-[9px] top-2 w-4 h-4 rounded-full bg-cyan-400 shadow-[0_0_15px_rgba(34,211,238,0.8)]"></div>
-            <div className={`border p-6 rounded-2xl backdrop-blur-2xl transition-colors ${cardClass} hover:border-cyan-500/30`}>
-              <h3 className="text-xl font-bold">Machine Learning Intern</h3>
-              <p className="text-cyan-400 font-bold text-sm mb-3">Evosoft | Remote</p>
-              <p className={`text-sm leading-relaxed ${textMuted}`}>Developed Python-based ML models, EDA, and deep learning pipelines using Scikit-Learn, TensorFlow, and PyTorch.</p>
-            </div>
-          </div>
-          <div className="relative pl-8">
-            <div className="absolute -left-[9px] top-2 w-4 h-4 rounded-full bg-pink-500 shadow-[0_0_15px_rgba(236,72,153,0.8)]"></div>
-            <div className={`border p-6 rounded-2xl backdrop-blur-2xl transition-colors ${cardClass} hover:border-pink-500/30`}>
-              <h3 className="text-xl font-bold">GenAI Developer Trainee</h3>
-              <p className="text-pink-400 font-bold text-sm mb-3">Pak Angels & UETIANS Lahore</p>
-              <p className={`text-sm leading-relaxed ${textMuted}`}>Hands-on RAG architectures, prompt engineering, and modern LLM application implementations.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* EDUCATION & CERTIFICATIONS */}
-      <section id="certifications" className="max-w-7xl mx-auto py-16 relative z-10 px-4">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-          <div>
-            <h2 className="text-3xl font-black mb-10 flex items-center gap-3"><span className="text-cyan-400">🎓</span> Education</h2>
-            <div className="space-y-6">
-              {education.map((edu, idx) => (
-                <div key={idx} className={`border p-6 rounded-2xl backdrop-blur-2xl transition-colors ${cardClass} hover:border-cyan-500/30`}>
-                  <h3 className="text-lg font-bold">{edu.degree}</h3>
-                  <p className={`text-sm font-semibold mt-1 ${textMuted}`}>{edu.inst}</p>
-                  <p className="text-xs font-bold mt-3 bg-cyan-500/10 text-cyan-400 inline-block px-3 py-1 rounded-full">{edu.year}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div>
-            <h2 className="text-3xl font-black mb-10 flex items-center gap-3"><span className="text-pink-500">🏆</span> Certifications & Awards</h2>
-            <div className="space-y-6">
-              {certificates.map((cert, idx) => (
-                <div key={idx} className={`border p-6 rounded-2xl backdrop-blur-2xl transition-colors ${cardClass} hover:border-pink-500/30`}>
-                  <h3 className="text-lg font-bold">{cert.title}</h3>
-                  <p className={`text-sm font-semibold mt-2 ${textMuted}`}>{cert.issuer}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CONTACT FORM */}
-      <section id="contact" className="max-w-2xl mx-auto py-20 relative z-10 px-4">
-        <motion.form whileHover={{ scale: 1.01 }} onSubmit={sendContact} className={`p-8 md:p-12 rounded-[2.5rem] border backdrop-blur-3xl shadow-2xl space-y-6 hover:shadow-purple-900/30 transition-shadow ${cardClass}`}>
-          <h2 className="text-4xl font-black text-center mb-4 tracking-tight">Let's Connect</h2>
-          <p className={`text-center mb-8 font-semibold ${textMuted}`}>Ready to build something amazing? Send me a message.</p>
-          <input type="text" onChange={e => setFormData({...formData, name: e.target.value})} className={`w-full border p-4 rounded-xl outline-none focus:border-purple-500 ${isDark ? 'bg-white/5 border-white/10 text-white' : 'bg-slate-50 border-slate-300 text-black'}`} placeholder="Your Name" required />
-          <input type="email" onChange={e => setFormData({...formData, email: e.target.value})} className={`w-full border p-4 rounded-xl outline-none focus:border-purple-500 ${isDark ? 'bg-white/5 border-white/10 text-white' : 'bg-slate-50 border-slate-300 text-black'}`} placeholder="Your Email" required />
-          <textarea onChange={e => setFormData({...formData, message: e.target.value})} className={`w-full border p-4 rounded-xl h-36 outline-none focus:border-purple-500 ${isDark ? 'bg-white/5 border-white/10 text-white' : 'bg-slate-50 border-slate-300 text-black'}`} placeholder="Your Message" required></textarea>
-          <button type="submit" className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 py-4 rounded-xl font-black text-white text-lg transition-all shadow-[0_0_20px_rgba(236,72,153,0.4)]">
-            Send Message
+              </li>
+            ))}
+          </ul>
+          <a className="btn btn--small btn--primary nav-cv" href={profile.cv} target="_blank" rel="noopener noreferrer">
+            <Icon name="download" size={16} /> CV
+          </a>
+          <button
+            className="menu-btn"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <Icon name={menuOpen ? "close" : "menu"} />
           </button>
-        </motion.form>
-      </section>
+        </nav>
+      </header>
 
-      {/* FOOTER */}
-      <footer className={`relative z-10 text-center py-12 border-t mt-10 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
-        <div className="flex justify-center gap-6 mb-6">
-           <a href="https://github.com/MuhammadHassanRaza63" target="_blank" className="opacity-70 hover:opacity-100 transition-opacity">
-              <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" alt="GitHub" width={30} height={30} className={isDark ? "filter invert" : ""} unoptimized />
-           </a>
-           <a href="https://www.linkedin.com/in/muhammad-hassan-raza-832aa5411" target="_blank" className="opacity-70 hover:opacity-100 transition-opacity">
-              <Image src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/linkedin/linkedin-plain.svg" alt="LinkedIn" width={30} height={30} className={isDark ? "filter invert" : ""} unoptimized />
-           </a>
-           <a href="https://www.kaggle.com/muhammadhassanshah" target="_blank" className="font-black text-xl opacity-70 hover:opacity-100 transition-opacity tracking-tighter pt-1 text-purple-400">Kaggle</a>
-        </div>
-        <p className={`text-sm font-bold ${textMuted}`}>
-          © {new Date().getFullYear()} Muhammad Hassan Raza. Designed & Built for the Future.
-        </p>
+      <main id="main">
+        {/* HERO */}
+        <section id="top" className="hero container">
+          <div className="hero-copy">
+            <p className="status load load--1">
+              <span className="status-dot" /> Open to new opportunities
+            </p>
+            <h1 className="hero-name load load--2">
+              Muhammad
+              <br />
+              Hassan Raza
+            </h1>
+            <p className="hero-role load load--3">{profile.role}</p>
+            <p className="hero-summary load load--4">
+              I build AI that people use at work: chatbots on network data, models that predict outages, and the
+              dashboards and pipelines around them.
+            </p>
+            <div className="hero-actions load load--5">
+              <a className="btn btn--primary" href={profile.cv} target="_blank" rel="noopener noreferrer">
+                <Icon name="download" /> Download CV
+              </a>
+              <a className="btn btn--ghost" href="#projects">
+                See my projects
+              </a>
+            </div>
+            <ul className="hero-links load load--6">
+              <li>
+                <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+                  <Icon name="github" /> GitHub
+                </a>
+              </li>
+              <li>
+                <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                  <Icon name="linkedin" /> LinkedIn
+                </a>
+              </li>
+              <li>
+                <a href={`mailto:${profile.email}`}>
+                  <Icon name="mail" /> Email
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="hero-visual load load--3">
+            <Network />
+            <div className="id-card glass glass--strong">
+              <div className="id-photo">
+                <Image
+                  src={profile.photo}
+                  alt="Portrait of Muhammad Hassan Raza"
+                  fill
+                  priority
+                  sizes="(max-width: 900px) 80vw, 360px"
+                  style={{ objectFit: "cover", objectPosition: "50% 22%" }}
+                />
+              </div>
+              <div className="id-body">
+                <p className="id-label">Currently</p>
+                <p className="id-value">OSU Specialist, Mobiserve Pakistan</p>
+                <p className="id-sub">Data Science &amp; AI initiatives for the Zong 5G (CMPak) PMO</p>
+                <p className="id-loc">
+                  <Icon name="pin" size={15} /> {profile.location}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ABOUT */}
+        <section id="about" className="section container">
+          <div className="about glass">
+            <h2 className="section-title">About me</h2>
+            <div className="about-body">
+              <p className="about-lead">{profile.summary}</p>
+              {profile.about.map((t, i) => (
+                <p key={i}>{t}</p>
+              ))}
+            </div>
+            <dl className="facts">
+              <div>
+                <dt>Degree</dt>
+                <dd>BS Data Science, KFUEIT (2026)</dd>
+              </div>
+              <div>
+                <dt>Focus</dt>
+                <dd>ML, Generative AI, data pipelines</dd>
+              </div>
+              <div>
+                <dt>Based in</dt>
+                <dd>{profile.location}</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        {/* EXPERIENCE */}
+        <section id="experience" className="section container">
+          <h2 className="section-title">Experience</h2>
+          <ol className="timeline">
+            {experience.map((x) => (
+              <li key={x.title} className={x.current ? "tl-item tl-item--now" : "tl-item"}>
+                <div className="tl-when">
+                  <span>{x.period}</span>
+                  {x.current && <span className="pill pill--live">Current role</span>}
+                </div>
+                <article className="tl-card glass">
+                  <h3>{x.title}</h3>
+                  <p className="tl-org">
+                    {x.org}, {x.place}
+                  </p>
+                  <ul>
+                    {x.points.map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                </article>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* PROJECTS */}
+        <section id="projects" className="section container">
+          <h2 className="section-title">Projects</h2>
+          <div className="projects">
+            {projects.map((p) => (
+              <article key={p.title} className="project glass">
+                <p className="project-kind">{p.kind}</p>
+                <h3>{p.title}</h3>
+                <p className="project-desc">{p.desc}</p>
+                <ul className="project-points">
+                  {p.points.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+                <ul className="chips" aria-label="Built with">
+                  {p.stack.map((s) => (
+                    <li key={s} className="chip">
+                      {s}
+                    </li>
+                  ))}
+                </ul>
+                <a className="project-link" href={p.github} target="_blank" rel="noopener noreferrer">
+                  <Icon name="github" size={16} /> View code on GitHub
+                </a>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* SKILLS + EDUCATION */}
+        <section id="skills" className="section container split">
+          <div>
+            <h2 className="section-title">Skills</h2>
+            <div className="skills glass">
+              {skills.map((g) => (
+                <div key={g.group} className="skill-row">
+                  <h3>{g.group}</h3>
+                  <ul className="chips">
+                    {g.items.map((s) => (
+                      <li key={s} className="chip chip--soft">
+                        {s}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div id="education">
+            <h2 className="section-title">Education</h2>
+            <ol className="edu glass">
+              {education.map((e) => (
+                <li key={e.degree}>
+                  <span className="edu-when">{e.period}</span>
+                  <h3>{e.degree}</h3>
+                  <p>
+                    {e.inst}, {e.place}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* CERTIFICATES */}
+        <section id="certificates" className="section container">
+          <h2 className="section-title">Certificates</h2>
+          <p className="section-note">Select a certificate to view it larger.</p>
+          <div className="certs">
+            {certificates.map((c, i) => (
+              <button key={c.title} className="cert-card" onClick={() => setOpenCert(i)} aria-label={`View ${c.title} certificate`}>
+                <CertificateArt cert={c} />
+                <span className="cert-meta">
+                  <span className="cert-meta-title">{c.title}</span>
+                  <span className="cert-meta-issuer">{c.issuer}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* CONTACT */}
+        <section id="contact" className="section container">
+          <div className="contact glass">
+            <div className="contact-info">
+              <h2 className="section-title">Let&apos;s work together</h2>
+              <p>
+                Hiring for a data science or AI role, or want to talk about a project? Send a message and I&apos;ll
+                reply by email.
+              </p>
+              <ul className="contact-list">
+                <li>
+                  <Icon name="mail" />
+                  <a href={`mailto:${profile.email}`}>{profile.email}</a>
+                </li>
+                <li>
+                  <Icon name="phone" />
+                  <a href={profile.phoneHref}>{profile.phone}</a>
+                </li>
+                <li>
+                  <Icon name="linkedin" />
+                  <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">
+                    LinkedIn profile
+                  </a>
+                </li>
+                <li>
+                  <Icon name="pin" />
+                  <span>{profile.location}</span>
+                </li>
+              </ul>
+            </div>
+            <form className="contact-form" onSubmit={sendMessage}>
+              <label>
+                Your name
+                <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" />
+              </label>
+              <label>
+                Your email
+                <input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" />
+              </label>
+              <label>
+                Message
+                <textarea required rows={5} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
+              </label>
+              <button className="btn btn--primary" type="submit">
+                <Icon name="mail" /> Send message
+              </button>
+              {sent && <p className="form-note">Your email app opened with the message ready to send.</p>}
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <footer className="footer container">
+        <p>© {new Date().getFullYear()} Muhammad Hassan Raza</p>
+        <ul>
+          <li>
+            <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+              <Icon name="github" />
+            </a>
+          </li>
+          <li>
+            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+              <Icon name="linkedin" />
+            </a>
+          </li>
+          <li>
+            <a href={`mailto:${profile.email}`} aria-label="Email">
+              <Icon name="mail" />
+            </a>
+          </li>
+        </ul>
       </footer>
-      
-    </main>
+
+      {/* CERTIFICATE VIEWER */}
+      {cert && openCert !== null && (
+        <div className="viewer" role="dialog" aria-modal="true" aria-label={`${cert.title} certificate`} onClick={() => setOpenCert(null)}>
+          <div className="viewer-inner" onClick={(e) => e.stopPropagation()}>
+            <button className="viewer-close" onClick={() => setOpenCert(null)} aria-label="Close" autoFocus>
+              <Icon name="close" />
+            </button>
+            <CertificateArt cert={cert} large />
+            <div className="viewer-bar">
+              <div>
+                <p className="viewer-title">{cert.title}</p>
+                <p className="viewer-issuer">{cert.issuer}</p>
+              </div>
+              <div className="viewer-nav">
+                <button
+                  className="btn btn--small btn--ghost"
+                  onClick={() => setOpenCert((openCert - 1 + certificates.length) % certificates.length)}
+                >
+                  Previous
+                </button>
+                <button className="btn btn--small btn--ghost" onClick={() => setOpenCert((openCert + 1) % certificates.length)}>
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
