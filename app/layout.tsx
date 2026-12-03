@@ -1,26 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Manrope } from "next/font/google";
+import { Plus_Jakarta_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({
-  variable: "--font-display",
+const sans = Plus_Jakarta_Sans({
+  variable: "--font-sans",
   subsets: ["latin"],
   display: "swap",
 });
 
-const body = Manrope({
-  variable: "--font-body",
+const serif = Instrument_Serif({
+  variable: "--font-serif",
   subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Muhammad Hassan Raza | Data Scientist & AI/ML Engineer",
   description:
-    "Portfolio of Muhammad Hassan Raza, a Data Scientist and AI/ML Engineer in Lahore building ML models, Generative AI apps, chatbots and data pipelines.",
+    "AI/ML Engineer and Data Science graduate building Machine Learning, Deep Learning and Generative AI solutions, data pipelines, chatbots and intelligent web applications.",
   openGraph: {
     title: "Muhammad Hassan Raza | Data Scientist & AI/ML Engineer",
-    description: "ML models, Generative AI apps, chatbots and data pipelines.",
+    description: "Machine Learning, Generative AI, data pipelines and intelligent web applications.",
     url: "https://hassan-raza-portfolio-sigma.vercel.app",
     images: ["/profile.jpg"],
     type: "website",
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070b1c",
+  themeColor: "#04050d",
 };
 
 export default function RootLayout({
@@ -37,7 +39,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
       <body>{children}</body>
     </html>
   );
