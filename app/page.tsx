@@ -631,6 +631,7 @@ export default function Home() {
           <div className={`deck deck--${Math.min(certificates.length, 4)}`} data-reveal>
             {certificates.map((c, i) => (
               <button key={c.title} className={`deck-card deck-card--${i}`} onClick={() => setOpenCert(i)} aria-label={`Open ${c.title} certificate`} data-cursor>
+                <span className="deck-rank" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <CertificateArt cert={c} />
               </button>
             ))}
@@ -640,7 +641,7 @@ export default function Home() {
             {certificates.map((c, i) => (
               <li key={c.title} data-reveal>
                 <button onClick={() => setOpenCert(i)} className="cert-row">
-                  <span className="cert-row-title">{c.title}</span>
+                  <span className="cert-row-title"><span className="cert-rank">{String(i + 1).padStart(2, "0")}</span>{c.title}</span>
                   <span className="cert-row-issuer">{c.issuer}</span>
                   <span className="cert-row-open">View <Icon name="arrow" size={15} /></span>
                 </button>
@@ -711,7 +712,7 @@ export default function Home() {
             <CertificateArt cert={cert} large />
             <div className="viewer-bar">
               <div>
-                <p className="viewer-title">{cert.title}</p>
+                <p className="viewer-title"><span className="cert-rank">{String(openCert + 1).padStart(2, "0")}</span>{cert.title}</p>
                 <p className="viewer-issuer">{cert.issuer}</p>
                 {(cert.date || cert.credentialId) && (
                   <p className="viewer-meta">

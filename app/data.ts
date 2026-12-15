@@ -160,6 +160,7 @@ export type Certificate = {
   credentialId?: string;
 };
 
+// Shown in this order of priority: 1 ULEF, 2 ML Internship, 3 Python, 4 Data Science transcript
 export const certificates: Certificate[] = [
   {
     title: "Generative AI Application Developer (Top Performer)",
@@ -177,18 +178,18 @@ export const certificates: Certificate[] = [
     credentialId: "J3J3J3M",
   },
   {
+    title: "Basics of Python",
+    kind: "Certificate of Completion",
+    issuer: "Cambridge International Qualifications (CIQ), UK & UniAthena",
+    image: "/certificates/ciq-basics-of-python.jpg",
+    date: "13 June 2024",
+  },
+  {
     title: "Basics of Data Science",
     kind: "Record of Learning and Achievement",
     issuer: "Cambridge International Qualifications (CIQ), UK & UniAthena",
     image: "/certificates/ciq-basics-of-data-science.jpg",
     portrait: true,
-    date: "13 June 2024",
-  },
-  {
-    title: "Basics of Python",
-    kind: "Certificate of Completion",
-    issuer: "Cambridge International Qualifications (CIQ), UK & UniAthena",
-    image: "/certificates/ciq-basics-of-python.jpg",
     date: "13 June 2024",
   },
 ];
