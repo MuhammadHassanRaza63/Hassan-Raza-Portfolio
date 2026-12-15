@@ -154,18 +154,41 @@ export type Certificate = {
   issuer: string;
   // Optional: a scan of the real certificate in /public/certificates/, e.g. "/certificates/evosoft.jpg"
   image?: string;
+  // Set for portrait (tall) documents so the viewer shows them at full height
+  portrait?: boolean;
+  date?: string;
+  credentialId?: string;
 };
 
 export const certificates: Certificate[] = [
-  { title: "Machine Learning Internship", kind: "Certificate of Internship", issuer: "Evosoft" },
   {
-    title: "Generative AI App Development Training",
-    kind: "Certificate of Training",
-    issuer: "UETIANS Lahore Endowment Foundation (ULEF), USA",
+    title: "Generative AI Application Developer (Top Performer)",
+    kind: "Certificate",
+    issuer: "UETIANS Lahore Endowment Foundation (ULEF), USA · NCEAC – HEC Generative AI Training, Cohort 3",
+    image: "/certificates/ulef-generative-ai.jpg",
+    date: "30 May 2026",
+    credentialId: "767ee6213d078a45",
+  },
+  {
+    title: "Machine Learning Internship",
+    kind: "Certificate of Completion",
+    issuer: "Evosoft",
+    image: "/certificates/evosoft-ml-internship.jpg",
+    credentialId: "J3J3J3M",
   },
   {
     title: "Basics of Data Science",
+    kind: "Record of Learning and Achievement",
+    issuer: "Cambridge International Qualifications (CIQ), UK & UniAthena",
+    image: "/certificates/ciq-basics-of-data-science.jpg",
+    portrait: true,
+    date: "13 June 2024",
+  },
+  {
+    title: "Basics of Python",
     kind: "Certificate of Completion",
     issuer: "Cambridge International Qualifications (CIQ), UK & UniAthena",
+    image: "/certificates/ciq-basics-of-python.jpg",
+    date: "13 June 2024",
   },
 ];

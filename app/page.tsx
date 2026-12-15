@@ -232,7 +232,7 @@ function ProjectVisual({ kind }: { kind: Project["visual"] }) {
 function CertificateArt({ cert, large = false }: { cert: Certificate; large?: boolean }) {
   if (cert.image) {
     return (
-      <div className={large ? "cert cert--lg cert--img" : "cert cert--img"}>
+      <div className={`cert cert--img${large ? " cert--lg" : ""}${large && cert.portrait ? " cert--portrait" : ""}`}>
         <Image src={cert.image} alt={`${cert.title} certificate`} fill sizes="(max-width: 900px) 100vw, 900px" style={{ objectFit: "contain" }} />
       </div>
     );
@@ -628,7 +628,7 @@ export default function Home() {
             <p className="sec-note">Select a certificate to open it.</p>
           </header>
 
-          <div className="deck" data-reveal>
+          <div className={`deck deck--${Math.min(certificates.length, 4)}`} data-reveal>
             {certificates.map((c, i) => (
               <button key={c.title} className={`deck-card deck-card--${i}`} onClick={() => setOpenCert(i)} aria-label={`Open ${c.title} certificate`} data-cursor>
                 <CertificateArt cert={c} />
@@ -713,6 +713,12 @@ export default function Home() {
               <div>
                 <p className="viewer-title">{cert.title}</p>
                 <p className="viewer-issuer">{cert.issuer}</p>
+                {(cert.date || cert.credentialId) && (
+                  <p className="viewer-meta">
+                    {cert.date && <span>Issued {cert.date}</span>}
+                    {cert.credentialId && <span>Credential ID {cert.credentialId}</span>}
+                  </p>
+                )}
               </div>
               <div className="viewer-nav">
                 <button className="btn btn--glass btn--sm" onClick={() => setOpenCert((openCert - 1 + certificates.length) % certificates.length)}>Previous</button>

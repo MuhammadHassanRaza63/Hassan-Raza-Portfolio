@@ -552,6 +552,16 @@ em.serif { font-style: italic; }
 .deck:hover .deck-card--0 { transform: translate(-50%, -50%) rotate(-12deg) translateX(-58%) translateY(4%); }
 .deck:hover .deck-card--1 { transform: translate(-50%, -50%) translateY(-6%); }
 .deck:hover .deck-card--2 { transform: translate(-50%, -50%) rotate(12deg) translateX(58%) translateY(4%); }
+/* four-card fan */
+.deck--4 .deck-card { width: min(440px, 46%); }
+.deck--4 .deck-card--0 { transform: translate(-50%, -50%) rotate(-12deg) translateX(-30%); z-index: 1; }
+.deck--4 .deck-card--1 { transform: translate(-50%, -50%) rotate(-4deg) translateX(-10%); z-index: 3; }
+.deck--4 .deck-card--2 { transform: translate(-50%, -50%) rotate(4deg) translateX(10%); z-index: 4; }
+.deck--4 .deck-card--3 { transform: translate(-50%, -50%) rotate(12deg) translateX(30%); z-index: 2; }
+.deck--4:hover .deck-card--0 { transform: translate(-50%, -50%) rotate(-10deg) translateX(-82%) translateY(6%); }
+.deck--4:hover .deck-card--1 { transform: translate(-50%, -50%) rotate(-3deg) translateX(-28%) translateY(-4%); }
+.deck--4:hover .deck-card--2 { transform: translate(-50%, -50%) rotate(3deg) translateX(28%) translateY(-4%); }
+.deck--4:hover .deck-card--3 { transform: translate(-50%, -50%) rotate(10deg) translateX(82%) translateY(6%); }
 .deck .deck-card:hover { z-index: 5; filter: drop-shadow(0 50px 60px rgba(124, 92, 255, 0.45)); }
 
 .cert {
@@ -626,6 +636,8 @@ em.serif { font-style: italic; }
 .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; }
 .viewer-title { font-weight: 700; font-size: 18px; }
 .viewer-issuer { color: var(--muted); font-size: 15px; }
+.viewer-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; color: var(--muted); font-size: 13.5px; }
+.viewer-inner .cert--portrait { aspect-ratio: 0.707 / 1; width: auto; height: min(74vh, 1100px); max-width: 100%; margin-inline: auto; }
 .viewer-nav { display: flex; gap: 8px; flex: none; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: translateY(24px) scale(0.96); } }
